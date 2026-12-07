@@ -1,0 +1,39 @@
+name: "List Compat Releases"
+description: >-
+  Lists the old releases a product's backward compatibility tests run on:
+  the prod releases in its newest remote config version folder's
+  assign.jsonc, from `since` on, as a JSON array for a job matrix, such as
+  ["2026-11-24","2026-11-25"]. Each is checked out by its tag and runs its
+  own tests with the current remote config (the website repo's CLAUDE.md,
+  Backward compatibility). Fails without a version folder or a release to
+  test. Needs a checkout.
+inputs:
+  product:
+    description: "The product's package name, its folder in remote-config, such as logix-engine."
+    required: true
+  since:
+    description: "The oldest release backward compatibility covers, a yyyy-mm-dd tag (such as the public launch's)."
+    required: true
+  folder:
+    description: "The remote-config folder, relative to the workspace."
+    required: false
+    default: remote-config
+outputs:
+  releases:
+    description: "The releases, as a JSON array sorted by tag."
+    value: ${{ steps.list.outputs.releases }}
+runs:
+  using: "composite"
+  steps:
+    - name: List the releases
+      id: list
+      shell: bash
+      env:
+        FOLDER: ${{ inputs.folder }}
+        PRODUCT: ${{ inputs.product }}
+        SINCE: ${{ inputs.since }}
+        SCRIPT: ${{ github.action_path }}/list_compat_releases.py
+      run: |
+        set -euo pipefail
+        python3 "$SCRIPT" --folder "$FOLDER" --product "$PRODUCT" --since "$SINCE" | tee "$RUNNER_TEMP/compat-releases.txt"
+        grep '^releases=' "$RUNNER_TEMP/compat-releases.txt" >> "$GITHUB_OUTPUT"
