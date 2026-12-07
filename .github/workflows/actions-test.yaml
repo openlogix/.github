@@ -138,6 +138,51 @@ jobs:
           outcome: ${{ steps.no-config.outcome }}
           error-message: "Listing a version folder without config files did not fail"
 
+  # -- list-compat-releases: the newest version folder's prod releases from
+  # -- since on, sorted, comments allowed; fails with none.
+  test-list-compat-releases:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout this repo
+        uses: actions/checkout@v7
+
+      - name: Make fixture configs
+        run: |
+          mkdir -p fixture/logix-x/001 fixture/logix-x/002
+          echo '{"prod": ["2026-12-01"]}' > fixture/logix-x/001/assign.jsonc
+          printf '%s\n' '// A comment.' '{' '  "$schema": "https://www.openlogix.org/schemas/logix-assign-v1.json", // Another.' '  "prod": ["2026-11-12", "2026-11-25", "2026-11-24"]' '}' > fixture/logix-x/002/assign.jsonc
+
+      - name: List the releases from 2026-11-24 on
+        id: list
+        uses: ./actions/list-compat-releases
+        with:
+          folder: fixture
+          product: logix-x
+          since: 2026-11-24
+
+      - name: Check them
+        env:
+          RELEASES: ${{ steps.list.outputs.releases }}
+        run: |
+          [[ "$RELEASES" == '["2026-11-24","2026-11-25"]' ]] || { echo "::error::releases: $RELEASES"; exit 1; }
+
+      # NOTE: Having this step failing is the expected and normal behavior.
+      - name: List with no release that recent
+        id: none
+        continue-on-error: true
+        uses: ./actions/list-compat-releases
+        with:
+          folder: fixture
+          product: logix-x
+          since: 2026-12-24
+
+      - name: Assert that previous step failed
+        uses: ./actions/assert-step-failed
+        with:
+          outcome: ${{ steps.none.outcome }}
+          error-message: "Listing with no release to test did not fail"
+
   test-check-platform:
     runs-on: ubuntu-latest
 
