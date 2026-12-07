@@ -10,6 +10,7 @@
 <img src="https://www.openlogix.org/brand/readme/macos.svg" height="40" alt="macOS (Apple Silicon)" title="macOS (Apple Silicon)"> <img src="https://www.openlogix.org/brand/readme/windows.svg" height="40" alt="Windows (x64)" title="Windows (x64)"> <img src="https://www.openlogix.org/brand/readme/linux.svg" height="40" alt="Linux (x64)" title="Linux (x64)">
 
 [![engine-test](https://img.shields.io/github/actions/workflow/status/openlogix/logix-engine/test.yaml?branch=main&label=engine-test)](https://github.com/openlogix/logix-engine/actions/workflows/test.yaml)
+[![engine-compat](https://img.shields.io/github/actions/workflow/status/openlogix/logix-engine/test-compat.yaml?branch=main&label=engine-compat)](https://github.com/openlogix/logix-engine/actions/workflows/test-compat.yaml)
 [![engine-build](https://img.shields.io/github/actions/workflow/status/openlogix/logix-engine/build-pre-release.yaml?branch=main&label=engine-build)](https://github.com/openlogix/logix-engine/actions/workflows/build-pre-release.yaml)
 [![engine-docs](https://img.shields.io/github/actions/workflow/status/openlogix/logix-engine/publish-docs.yaml?branch=main&label=engine-docs)](https://github.com/openlogix/logix-engine/actions/workflows/publish-docs.yaml)
 [![catalog-test](https://img.shields.io/github/actions/workflow/status/openlogix/logix-catalog/test.yaml?branch=main&label=catalog-test)](https://github.com/openlogix/logix-catalog/actions/workflows/test.yaml)
@@ -18,6 +19,7 @@
 [![core-build](https://img.shields.io/github/actions/workflow/status/openlogix/logix-core/build-pre-release.yaml?branch=main&label=core-build)](https://github.com/openlogix/logix-core/actions/workflows/build-pre-release.yaml)
 [![ide-test](https://img.shields.io/github/actions/workflow/status/openlogix/logix-ide/test.yaml?branch=main&label=ide-test)](https://github.com/openlogix/logix-ide/actions/workflows/test.yaml)
 [![ide-test-slow](https://img.shields.io/github/actions/workflow/status/openlogix/logix-ide/test-slow.yaml?branch=main&label=ide-test-slow)](https://github.com/openlogix/logix-ide/actions/workflows/test-slow.yaml)
+[![ide-compat](https://img.shields.io/github/actions/workflow/status/openlogix/logix-ide/test-compat.yaml?branch=main&label=ide-compat)](https://github.com/openlogix/logix-ide/actions/workflows/test-compat.yaml)
 [![ide-build](https://img.shields.io/github/actions/workflow/status/openlogix/logix-ide/build-pre-release.yaml?branch=main&label=ide-build)](https://github.com/openlogix/logix-ide/actions/workflows/build-pre-release.yaml)
 [![ide-docs](https://img.shields.io/github/actions/workflow/status/openlogix/logix-ide/publish-docs.yaml?branch=main&label=ide-docs)](https://github.com/openlogix/logix-ide/actions/workflows/publish-docs.yaml)
 [![site](https://img.shields.io/github/actions/workflow/status/openlogix/openlogix.github.io/pages%2Fpages-build-deployment?branch=main&label=site)](https://github.com/openlogix/openlogix.github.io/actions/workflows/pages/pages-build-deployment)
