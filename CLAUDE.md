@@ -13,7 +13,8 @@ Guidance for Claude working in this repo, `openlogix/.github`. It is GitHub's sp
 - `SECURITY.md`: the org-wide security policy, which GitHub shows in every repo without its own: report security problems privately, with a repo's Security tab (private vulnerability reporting is on everywhere).
 - `schemas/logix-remote-config-v1.json` (a channel's config file, `<channel>-channel.jsonc`: `latest` and `dependencies`), `schemas/logix-assign-v1.json` (`assign.jsonc`, which channel each release is on; it was `logix-channels-v1.json`, for `channels.jsonc`, until 2026-11-20) and `schemas/logix-config-index-v1.json` (`index.jsonc`, a product's config version folders): the schemas the remote config files name in `$schema` (Remote updates, the website repo's `CLAUDE.md`), owned here; the website serves copies at `www.openlogix.org/schemas/`, so copy them there whenever they change. During initial development they change without a new version.
 - `tests/<action>/`: fixtures for an action's tests, such as `tests/check-remote-config/` (cases, fixture releases, a fake `gh` and `run.sh`).
-- Later, possibly: default community files (`CONTRIBUTING.md`, issue templates) and `workflow-templates/`. Add them only when asked.
+- `CONTRIBUTING.md`: the org-wide guide for developers, "Developing Open Logix with AI", which GitHub shows in every repo without its own. It explains to people the website repo's `CLAUDE.md` rules (Developing with AI) and points there; change the rules there first.
+- Later, possibly: issue templates and `workflow-templates/`. Add them only when asked.
 
 Don't put product-owned things here, such as the engine's tool schemas or catalog. They stay in their product repo.
 
