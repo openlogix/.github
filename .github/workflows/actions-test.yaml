@@ -444,6 +444,22 @@ jobs:
           echo "Actual:"; cat actual.txt
           diff expected.txt actual.txt
 
+      # A pre-release a remote config names by its tag (p1, in the fixture
+      # org), such as a frozen promotion candidate, is never remade.
+      - name: Make the files of release p1, a pinned pre-release
+        run: jq '."release-tag" = "p1"' BUILD-INFO.json > b.json && mv b.json BUILD-INFO.json
+
+      - name: Publish release p1 from a push
+        uses: ./actions/publish-pre-release
+        with:
+          event: push
+          title: "Test: A test release."
+          files: asset.txt
+
+      - name: Check the pinned pre-release p1 was kept
+        run: |
+          gh release view p1 --json isPrerelease,body --jq '.isPrerelease and .body == "Test"' | grep -q true
+
       - name: Make the files of release d, a day without a release
         run: jq '."release-tag" = "d"' BUILD-INFO.json > b.json && mv b.json BUILD-INFO.json
 

@@ -9,11 +9,14 @@ export PATH="$repo/tests/repos-janitor/fake-gh:$PATH" FAKE_GH_ORG="$repo/tests/r
 failures=0
 check() {
   local out
-  out="$(python3 "$repo/actions/publish-pre-release/referenced_tags.py" "$1" 2>&1 | tr '\n' ' ')"
-  if [[ "$out" != "$2" ]]; then
-    echo "FAIL: $1: expected \"$2\", got \"$out\""; failures=$((failures + 1))
+  # check [--by-tag] <repo> <expected>
+  local args=("$@") expected="${@: -1}"
+  unset 'args[${#args[@]}-1]'
+  out="$(python3 "$repo/actions/publish-pre-release/referenced_tags.py" "${args[@]}" 2>&1 | tr '\n' ' ')"
+  if [[ "$out" != "$expected" ]]; then
+    echo "FAIL: ${args[*]}: expected \"$expected\", got \"$out\""; failures=$((failures + 1))
   else
-    echo "ok: $1"
+    echo "ok: ${args[*]}"
   fi
 }
 # logix-ide's 001/dev-channel.jsonc names engine 2026-11-10, its prod-channel.jsonc
@@ -22,6 +25,8 @@ check openlogix/logix-engine "2026-11-01 2026-11-10 "
 # Named by logix-ide's dev-channel.jsonc and prod-channel.jsonc, logix-engine's
 # dev-channel.jsonc and logix-studio's, which names newest (2026-11-12).
 check openlogix/logix-catalog "2026-11-01 2026-11-05 2026-11-12 2026-11-30 "
+# By tag only: logix-studio's newest names no tag.
+check --by-tag openlogix/logix-catalog "2026-11-01 2026-11-05 2026-11-30 "
 check openlogix/logix-core "2026-11-03 "
 check openlogix/logix-ide ""
 [[ $failures -eq 0 ]] || exit 1
