@@ -5,7 +5,13 @@ and its latest). publish-pre-release
 never deletes those pre-releases (Remote updates, Release cleanup, in the
 website repo's CLAUDE.md).
 
-    python3 referenced_tags.py <owner/repo>
+    python3 referenced_tags.py [--by-tag] <owner/repo>
+
+With --by-tag, only the tags a config names explicitly: "newest" isn't
+resolved, so a dev channel that follows the newest pre-release names none.
+publish-pre-release never remakes those pre-releases (Pre-releases, in the
+website repo's CLAUDE.md: a pinned pre-release, such as a frozen promotion
+candidate, stays the files that were tested).
 
 Reads with the gh CLI (`gh api`), read-only: the configs are public. A
 failure to read any of them is an error, so nothing is deleted on partial
@@ -56,11 +62,16 @@ def strip_comments(text: str) -> str:
 
 
 def main() -> None:
-    if len(sys.argv) != 2:
+    args = sys.argv[1:]
+    by_tag = args[:1] == ["--by-tag"]
+    if by_tag:
+        args = args[1:]
+    if len(args) != 1:
         sys.exit(__doc__)
-    target = sys.argv[1]
+    target = args[0]
     org = target.split("/")[0]
     tags = set()
+    named_newest = set()
     for info in json.loads(gh_api(f"orgs/{org}/repos?type=public&per_page=100")):
         if info.get("archived"):
             continue
@@ -82,10 +93,13 @@ def main() -> None:
             for dep in named:
                 if isinstance(dep, dict) and dep.get("repo") == target and dep.get("release"):
                     tags.add(dep["release"])
+                    if dep["release"] == "newest":
+                        named_newest.add("newest")
     # A config naming "newest" keeps whatever release that is now (always
     # among the newest ones, which the policy keeps anyway).
     if "newest" in tags:
         tags.discard("newest")
+    if "newest" in named_newest and not by_tag:
         releases = json.loads(gh_api(f"repos/{target}/releases?per_page=30"))
         dated = [r["tag_name"] for r in releases
                  if not r.get("draft") and re.match(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$", r["tag_name"])]

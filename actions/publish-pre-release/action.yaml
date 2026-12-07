@@ -11,7 +11,10 @@ description: >-
   build (event 'schedule') publishes only on a day without a release: when
   the day already has one, it leaves it as it is (the user's rule,
   2026-11-18: a pre-release someone tested stays the files they tested),
-  so that run only builds and tests. Needs
+  so that run only builds and tests. Nor does any run remake a pre-release
+  that a remote config on main names by its tag, such as a frozen promotion
+  candidate ('newest' doesn't count; the user's decision, 2026-12-06, on
+  Claude's proposal): that run builds and tests, and publishes nothing. Needs
   BUILD-INFO.json in the working folder (read-build-info) and
   'contents: write'.
 
@@ -85,6 +88,18 @@ runs:
           echo "::error ::A stable release has the tag $tag. Aborting to protect it."
           exit 1
         elif [[ "$state" == "true" ]]; then
+          # Read first, so a failure to read the configs fails the run.
+          pinned="$(python3 "${{ github.action_path }}/referenced_tags.py" --by-tag "$GH_REPO")"
+          if grep -qx "$tag" <<< "$pinned"; then
+            echo "::notice ::Not published: a remote config on main names the pre-release $tag by its tag, so it's kept."
+            {
+              echo "### Not published"
+              echo
+              echo "A remote config on \`main\` names [$tag]($url/releases/tag/$tag) by its tag (such as a promotion freeze), so it's kept as it is, the files that are being tested. This run built and tested."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "published=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           echo "*** Deleting the pre-release $tag and its tag, to make it again"
           gh release delete "$tag" --yes --cleanup-tag
         fi
