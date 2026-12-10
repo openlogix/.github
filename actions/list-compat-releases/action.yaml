@@ -1,12 +1,14 @@
 name: "List Compat Releases"
 description: >-
   Lists the old releases a product's backward compatibility tests run on:
-  the prod releases in its newest remote config version folder's
-  assign.jsonc, from `since` on, as a JSON array for a job matrix, such as
-  ["2026-11-24","2026-11-25"]. Each is checked out by its tag and runs its
-  own tests with the current remote config (the website repo's CLAUDE.md,
-  Backward compatibility). Fails without a version folder or a release to
-  test. Needs a checkout.
+  the prod releases in every remote config version folder's assign.jsonc,
+  from `since` on, as a JSON array for a job matrix, such as
+  ["2026-11-24","2026-11-25"], and the channels to run them on, one per
+  config file in the folders those releases read, such as ["dev","prod"].
+  Each is checked out by its tag and runs its own tests with the current
+  remote config, reading its own version folder (the website repo's
+  CLAUDE.md, Backward compatibility). Fails without a version folder or a
+  release to test. Needs a checkout.
 inputs:
   product:
     description: "The product's package name, its folder in remote-config, such as logix-engine."
@@ -22,6 +24,9 @@ outputs:
   releases:
     description: "The releases, as a JSON array sorted by tag."
     value: ${{ steps.list.outputs.releases }}
+  channels:
+    description: "The channels of the version folders those releases read, as a JSON array sorted by name."
+    value: ${{ steps.list.outputs.channels }}
 runs:
   using: "composite"
   steps:
@@ -36,4 +41,4 @@ runs:
       run: |
         set -euo pipefail
         python3 "$SCRIPT" --folder "$FOLDER" --product "$PRODUCT" --since "$SINCE" | tee "$RUNNER_TEMP/compat-releases.txt"
-        grep '^releases=' "$RUNNER_TEMP/compat-releases.txt" >> "$GITHUB_OUTPUT"
+        grep -E '^(releases|channels)=' "$RUNNER_TEMP/compat-releases.txt" >> "$GITHUB_OUTPUT"
