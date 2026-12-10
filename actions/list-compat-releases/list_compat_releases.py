@@ -1,13 +1,17 @@
 """Lists the old releases a product's backward compatibility tests run:
-the prod releases of its newest remote config version folder
+the prod releases of every remote config version folder
 (remote-config/<product>/<NNN>/assign.jsonc, the "prod" list), from the
 oldest one backward compatibility covers (--since, a yyyy-mm-dd tag) on,
-as a JSON array sorted by tag, for a job matrix.
+as a JSON array sorted by tag, for a job matrix; and the channels to run
+them on: one per config file (<channel>-channel.jsonc) in the folders
+those releases read, as a JSON array sorted by name.
 
-Those are the releases users may have installed that read the folder a
-promotion changes: each is checked out by its tag and runs its own tests
-with the checkout's current remote config (the website repo's CLAUDE.md,
-Backward compatibility and Remote updates).
+Those are the releases users may have installed: each is checked out by
+its tag and runs its own tests with the checkout's current remote config,
+reading its own version folder (the website repo's CLAUDE.md, Backward
+compatibility and Remote updates). Every folder counts, not only the
+newest: a new version folder has no prod release until its first
+promotion, while the releases of older ones still read theirs.
 """
 
 import argparse
@@ -73,20 +77,28 @@ def main() -> int:
     if not versions:
         print(f"::error::No version folder in {product} (such as {product}/001).")
         return 1
-    assign = versions[-1] / "assign.jsonc"
-    try:
-        value = json.loads(strip_comments(assign.read_text(encoding="utf-8")))
-    except (OSError, ValueError) as e:
-        print(f"::error file={assign}::Can't read it: {e}")
-        return 1
-    prod = value.get("prod", [])
-    releases = sorted(t for t in prod if TAG.match(t) and t >= args.since)
+    releases: list[str] = []
+    channels: set[str] = set()
+    for version in versions:
+        assign = version / "assign.jsonc"
+        try:
+            value = json.loads(strip_comments(assign.read_text(encoding="utf-8")))
+        except (OSError, ValueError) as e:
+            print(f"::error file={assign}::Can't read it: {e}")
+            return 1
+        found = [t for t in value.get("prod", []) if TAG.match(t) and t >= args.since]
+        if found:
+            releases += found
+            channels |= {f.name.removesuffix("-channel.jsonc") for f in version.glob("*-channel.jsonc")}
+    releases.sort()
     if not releases:
-        print(f"::error file={assign}::No prod release from {args.since} on.")
+        print(f"::error::No prod release from {args.since} on in {product}.")
         return 1
     json_text = json.dumps(releases, separators=(",", ":"))
-    print(f"Releases to test, from {assign}: {json_text}")
+    channels_text = json.dumps(sorted(channels), separators=(",", ":"))
+    print(f"Releases to test, from {product}: {json_text}, on channels {channels_text}")
     print(f"releases={json_text}")
+    print(f"channels={channels_text}")
     return 0
 
 

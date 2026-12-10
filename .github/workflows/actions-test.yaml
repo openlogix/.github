@@ -138,8 +138,9 @@ jobs:
           outcome: ${{ steps.no-config.outcome }}
           error-message: "Listing a version folder without config files did not fail"
 
-  # -- list-compat-releases: the newest version folder's prod releases from
-  # -- since on, sorted, comments allowed; fails with none.
+  # -- list-compat-releases: every version folder's prod releases from since
+  # -- on, sorted, comments allowed, and the channels of the folders they
+  # -- read (not 003's: it has no prod release); fails with none.
   test-list-compat-releases:
     runs-on: ubuntu-latest
 
@@ -149,8 +150,12 @@ jobs:
 
       - name: Make fixture configs
         run: |
-          mkdir -p fixture/logix-x/001 fixture/logix-x/002
+          mkdir -p fixture/logix-x/001 fixture/logix-x/002 fixture/logix-x/003
           echo '{"prod": ["2026-12-01"]}' > fixture/logix-x/001/assign.jsonc
+          echo '{}' > fixture/logix-x/001/prod-channel.jsonc
+          echo '{}' > fixture/logix-x/002/prod-channel.jsonc
+          echo '{}' > fixture/logix-x/003/assign.jsonc
+          echo '{}' > fixture/logix-x/003/dev-channel.jsonc
           printf '%s\n' '// A comment.' '{' '  "$schema": "https://www.openlogix.org/schemas/logix-assign-v1.json", // Another.' '  "prod": ["2026-11-12", "2026-11-25", "2026-11-24"]' '}' > fixture/logix-x/002/assign.jsonc
 
       - name: List the releases from 2026-11-24 on
@@ -164,8 +169,10 @@ jobs:
       - name: Check them
         env:
           RELEASES: ${{ steps.list.outputs.releases }}
+          CHANNELS: ${{ steps.list.outputs.channels }}
         run: |
-          [[ "$RELEASES" == '["2026-11-24","2026-11-25"]' ]] || { echo "::error::releases: $RELEASES"; exit 1; }
+          [[ "$RELEASES" == '["2026-11-24","2026-11-25","2026-12-01"]' ]] || { echo "::error::releases: $RELEASES"; exit 1; }
+          [[ "$CHANNELS" == '["prod"]' ]] || { echo "::error::channels: $CHANNELS"; exit 1; }
 
       # NOTE: Having this step failing is the expected and normal behavior.
       - name: List with no release that recent
