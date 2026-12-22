@@ -338,6 +338,57 @@ jobs:
 
           echo "Scan outcome correct: $ACTUAL_OUTCOME (expected $EXPECTED_OUTCOME)."
 
+  # -- scan-files-with-defender: clean files pass and leave live protection
+  # -- on; the EICAR test file fails, alone and in a zip.
+  test-scan-files-with-defender:
+    runs-on: windows-2025
+
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [clean, dirty, dirty-zip]
+
+    name: Test scan-files-with-defender (${{ matrix.scenario }})
+
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Checkout this repo
+        uses: actions/checkout@v7
+
+      # Live protection is off here, as GitHub sets it, so the test file can
+      # be written. In two parts, so this file isn't one.
+      - name: Create the files
+        run: |
+          'hello world' | Set-Content good.txt
+          $data = 'I am clean'
+          if ('${{ matrix.scenario }}' -ne 'clean') {
+            $data = 'X5O!P%@AP[4\PZX54(P^)7CC)7}$' + 'EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*'
+          }
+          [IO.File]::WriteAllText("$PWD\data.txt", $data)
+          if ('${{ matrix.scenario }}' -eq 'dirty-zip') {
+            Compress-Archive data.txt suspect.zip
+          } else {
+            Copy-Item data.txt suspect.txt
+          }
+
+      - name: Scan with Defender
+        id: scan
+        continue-on-error: true
+        uses: ./actions/scan-files-with-defender
+        with:
+          file-patterns: good.* suspect.*
+
+      # "found 1 threats" can't be told from another failure by the outcome
+      # alone, so the clean scenario shows that the same steps pass.
+      - name: Check the outcome
+        run: |
+          $expected = '${{ matrix.scenario }}' -eq 'clean' ? 'success' : 'failure'
+          if ('${{ steps.scan.outcome }}' -ne $expected) { throw "Expected $expected, got ${{ steps.scan.outcome }}" }
+          if ($expected -eq 'success' -and -not (Get-MpComputerStatus).RealTimeProtectionEnabled) { throw 'Live protection is off after the scan' }
+
   # -- publish-pre-release: the release text, the files, replacing a
   # -- same-tag pre-release, protecting a stable one, and the cleanup. With a
   # -- fake gh (tests/publish-pre-release/fake-gh) that keeps the releases in

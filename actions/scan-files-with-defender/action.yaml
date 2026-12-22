@@ -1,0 +1,84 @@
+name: "Scan Files with Defender"
+description: >-
+  Scans files with Microsoft Defender on a Windows runner, set up as on a
+  user's computer, and leaves its live protection on for the job's later
+  steps, so a step that then unpacks or runs a program is checked too.
+inputs:
+  file-patterns:
+    description: "Space-separated glob patterns for the files to scan (relative to the workspace), such as an installer and the program in it. Each must match a file."
+    required: true
+runs:
+  using: "composite"
+  steps:
+    # GitHub's Windows runners have Defender with live and cloud protection
+    # off, archives not scanned and C:\ and D:\ excluded. The cloud matters:
+    # Defender's machine learning guesses, which block new unsigned
+    # programs, use it. No sample is ever sent.
+    - name: Set up Microsoft Defender
+      shell: pwsh
+      run: |
+        $PSNativeCommandUseErrorActionPreference = $false
+        $mp = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe'
+        Set-MpPreference -MAPSReporting Advanced -SubmitSamplesConsent NeverSend -DisableBlockAtFirstSeen $false -PUAProtection Enabled -DisableArchiveScanning $false
+        foreach ($path in (Get-MpPreference).ExclusionPath) { Remove-MpPreference -ExclusionPath $path }
+
+        # Both use the network, so each gets a few tries.
+        foreach ($step in '-SignatureUpdate', '-ValidateMapsConnection') {
+          foreach ($try in 1..5) {
+            & $mp $step
+            $code = $LASTEXITCODE
+            if ($code -eq 0) { break }
+            Start-Sleep 10
+          }
+          if ($code -ne 0) { throw "MpCmdRun $step failed: $code" }
+        }
+        Get-MpComputerStatus | Format-List AMEngineVersion, AntivirusSignatureVersion, AntivirusSignatureLastUpdated
+
+    - name: Scan the files
+      shell: pwsh
+      env:
+        FILE_PATTERNS: ${{ inputs.file-patterns }}
+      run: |
+        $PSNativeCommandUseErrorActionPreference = $false
+        $mp = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe'
+        $patterns = -split $env:FILE_PATTERNS
+        if (-not $patterns) { throw 'No file patterns provided.' }
+        $files = foreach ($pattern in $patterns) {
+          $matched = @(Get-ChildItem -Path $pattern -File)
+          if (-not $matched) { throw "Pattern '$pattern' matched no files." }
+          $matched.FullName
+        }
+        $bad = foreach ($file in $files) {
+          # -DisableRemediation: report only, and scan inside archives.
+          & $mp -Scan -ScanType 3 -File $file -DisableRemediation | Out-Host
+          if ($LASTEXITCODE -ne 0) { $file }
+        }
+        if ($bad) { throw "Microsoft Defender reported a threat in, or couldn't scan: $($bad -join ', ')" }
+
+        # Live protection, on from here to the job's end. Checked with
+        # EICAR, the harmless file every scanner reports, in two parts here
+        # so this file isn't one: https://en.wikipedia.org/wiki/EICAR_test_file
+        Set-MpPreference -DisableRealtimeMonitoring $false -DisableBehaviorMonitoring $false -DisableIOAVProtection $false
+        $eicar = 'X5O!P%@AP[4\PZX54(P^)7CC)7}$' + 'EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*'
+        $blocked = $false
+        foreach ($try in 1..12) {
+          $control = Join-Path $env:RUNNER_TEMP "defender-control-$try.com"
+          try {
+            [IO.File]::WriteAllText($control, $eicar)
+            Start-Sleep 2
+            [IO.File]::ReadAllText($control) | Out-Null
+          } catch {
+            $blocked = $true
+            break
+          }
+          Remove-Item $control -ErrorAction SilentlyContinue
+          Start-Sleep 3
+        }
+        if (-not $blocked) { throw 'Microsoft Defender did not block its test file: live protection is not working.' }
+
+        # Reading a file checks it with live protection.
+        foreach ($file in $files) {
+          Get-FileHash $file -ErrorAction Stop | Format-List Path, Hash
+        }
+        Write-Output "Microsoft Defender found no threats in $(@($files).Count) file(s)."
+        $global:LASTEXITCODE = 0
