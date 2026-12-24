@@ -64,6 +64,11 @@ expect newest openlogix 0 "dev-channel.jsonc: ok"
 expect newest-broken openlogix 1 "SHA256SUMS doesn't list logix-catalog-20261126.tgz"
 expect prod-newest openlogix 1 "logix-core: a prod config names a stable release, never newest"
 expect latest-newest openlogix 1 "latest/release: 'newest' does not match"
+# A release dated in the future, by mistake: refused in the channel list, as
+# latest and as a dependency.
+expect future-release openlogix 1 "prod: 2036-12-12 is dated in the future"
+expect future-release openlogix 1 "latest: openlogix/logix-engine 2036-12-12 is dated in the future"
+expect future-release openlogix 1 "logix-core: openlogix/logix-core 2036-12-12 is dated in the future"
 expect index-mismatch openlogix 1 "should be the version folders, oldest first"
 expect no-index openlogix 1 "no index.jsonc"
 

@@ -44,7 +44,7 @@ Composite actions in [actions/](actions), and one reusable workflow, used from t
 | `check-platform` | Fails unless the runner has the given OS and architecture |
 | `scan-files-for-viruses` | Scans files, including inside archives, with ClamAV |
 | `scan-files-with-defender` | Scans files with Microsoft Defender on a Windows runner, set up as on a user's computer, and leaves its live protection on for the job's later steps |
-| `check-remote-config` | Checks a repo's remote configs (`remote-config/<product>/`: `index.jsonc` and a folder per config version, `<NNN>/`, with `assign.jsonc` and a `<channel>-channel.jsonc` per channel): the schemas, the channels, `latest`, and that every named release exists, has its files, and is stable in `prod-channel.jsonc` (outside prod, a dependency may name `newest`, its repo's newest release) |
+| `check-remote-config` | Checks a repo's remote configs (`remote-config/<product>/`: `index.jsonc` and a folder per config version, `<NNN>/`, with `assign.jsonc` and a `<channel>-channel.jsonc` per channel): the schemas, the channels, `latest`, and that every named release exists, has its files, isn't dated in the future, and is stable in `prod-channel.jsonc` (outside prod, a dependency may name `newest`, its repo's newest release) |
 | `list-config-channels` | Lists the channels of a product's newest config version folder, for a test matrix |
 | `list-compat-releases` | Lists the old prod releases a product's backward compatibility tests run on, for a test matrix |
 | `assert-step-failed` | Fails unless an earlier step failed, for testing expected failures |
