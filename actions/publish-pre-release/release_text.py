@@ -42,7 +42,7 @@ def policy_keep() -> int:
 
 def about(extra: list[str]) -> str:
     keep = policy_keep()
-    bullets = [f"These are pre-releases: development builds, made daily. The {keep} newest are kept, "
+    bullets = [f"A new pre-release, a development build, is made daily; the release marked Latest is the recommended one. The {keep} newest pre-releases are kept, "
                f"and older ones while an Open Logix remote config names them; the rest are deleted. "
                f"Stable releases are never deleted."]
     bullets += extra
