@@ -17,7 +17,9 @@ platform, and that the release's SHA256SUMS lists it. Its latest, the
 component's own newest release on the channel: a release of this repo, the
 same checks (its file when it names one), and, for a channel with a list in
 assign.jsonc, the newest release on that list; required in
-prod-channel.jsonc when there are prod releases. Every problem is reported,
+prod-channel.jsonc when there are prod releases. No release named in
+assign.jsonc or a config file may be dated in the future (UTC): a product
+with such a date never finds a newer one. Every problem is reported,
 as a GitHub annotation, and the exit status is 1 if there were any.
 
 Releases are read with the gh CLI: `gh api repos/<repo>/releases/tags/<tag>`
@@ -25,6 +27,7 @@ and `gh release download <tag> -R <repo> -p SHA256SUMS -O -`.
 """
 
 import argparse
+import datetime
 import json
 import re
 import subprocess
@@ -85,6 +88,11 @@ NEWEST = "newest"
 DATE_TAG = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 
 
+def in_the_future(tag: str) -> bool:
+    """Whether a date tag is later than today, in UTC, which release tags use."""
+    return tag > datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+
+
 def newest_release(repo: str) -> tuple[str | None, str]:
     """The tag `newest` stands for: the repo's newest date-tagged release,
     stable or pre-release, not drafts (the Remote updates rule in the website
@@ -109,6 +117,8 @@ def check_dependency(
         tag, problem = newest_release(repo)
         if tag is None:
             return errors + [f"{name}: newest: {problem}"]
+    if in_the_future(tag):
+        errors.append(f"{name}: {repo} {tag} is dated in the future")
     status, out = gh("api", f"repos/{repo}/releases/tags/{tag}")
     if status != 0:
         return errors + [f"{name}: no release {tag} in {repo} ({out.strip()})"]
@@ -205,6 +215,8 @@ def check_assign(path: Path, schema: dict, repo: str) -> tuple[dict, list[str]]:
         for tag in tags:
             if tag in seen:
                 errors.append(f"{tag} is on more than one channel ({seen[tag]}, {channel})")
+            elif in_the_future(tag):
+                errors.append(f"{channel}: {tag} is dated in the future")
             seen[tag] = channel
     for tag in channels.get("prod", []):
         status, out = gh("api", f"repos/{repo}/releases/tags/{tag}")
