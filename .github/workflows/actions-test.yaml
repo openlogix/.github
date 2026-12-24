@@ -190,6 +190,40 @@ jobs:
           outcome: ${{ steps.none.outcome }}
           error-message: "Listing with no release to test did not fail"
 
+  # -- plan-macs: its rules, on clones as CI's checkouts, then the action
+  # -- itself on this run's checkout.
+  test-plan-macs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout this repo
+        uses: actions/checkout@v7
+
+      - name: Run its tests
+        run: tests/plan-macs/run.sh
+
+      - name: Plan this run
+        id: plan
+        uses: ./actions/plan-macs
+        with:
+          kind: test
+          macs: macos-15 macos-26
+          channels: '["dev","prod"]'
+
+      - name: Check that it's a list
+        env:
+          EXCLUDE: ${{ steps.plan.outputs.exclude }}
+        run: jq -e 'type == "array"' <<< "$EXCLUDE"
+
+  # -- restart-lost-jobs: with a fake gh.
+  test-restart-lost-jobs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout this repo
+        uses: actions/checkout@v7
+
+      - name: Run its tests
+        run: tests/restart-lost-jobs/run.sh
+
   test-check-platform:
     runs-on: ubuntu-latest
 

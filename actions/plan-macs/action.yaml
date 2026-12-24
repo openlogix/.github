@@ -1,0 +1,41 @@
+name: "Plan Macs"
+description: >-
+  Says which macOS jobs a test workflow's matrix leaves out, since GitHub
+  often has too few Macs: over a third of the macOS jobs never got one
+  (2026-12-24). Linux and Windows jobs always run. Everything runs daily,
+  by hand, and when the change is to what users get (prod-channel.jsonc,
+  assign.jsonc, index.jsonc) or to a workflow. Else, for kind `test`, a pull
+  request keeps one macOS job, on the newest macOS and the dev channel (prod
+  without one); for kind `compat`, a pull request or a push keeps none.
+  Needs a checkout, whose latest commit it compares.
+inputs:
+  kind:
+    description: "test (the test workflow) or compat (old releases on the current config)."
+    required: true
+  macs:
+    description: "The matrix's macOS runners, oldest first, such as `macos-15 macos-26`."
+    required: true
+  channels:
+    description: "The matrix's channels, a JSON array (list-config-channels')."
+    required: false
+    default: '["prod"]'
+outputs:
+  exclude:
+    description: "The matrix's exclude, a JSON array, such as [{\"os\":\"macos-15\"},{\"os\":\"macos-26\",\"channel\":\"prod\"}]."
+    value: ${{ steps.plan.outputs.exclude }}
+runs:
+  using: "composite"
+  steps:
+    - name: Plan the macOS jobs
+      id: plan
+      shell: bash
+      env:
+        KIND: ${{ inputs.kind }}
+        MACS: ${{ inputs.macs }}
+        CHANNELS: ${{ inputs.channels }}
+        EVENT: ${{ github.event_name }}
+        BEFORE: ${{ github.event.before }}
+        SCRIPT: ${{ github.action_path }}/plan_macs.py
+      run: |
+        set -euo pipefail
+        python3 "$SCRIPT" --kind "$KIND" --macs "$MACS" --channels "$CHANNELS" --event "$EVENT" --before "$BEFORE" | tee -a "$GITHUB_OUTPUT"

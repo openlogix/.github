@@ -1,0 +1,19 @@
+name: "Restart Lost Jobs"
+description: >-
+  Restarts the jobs of this repo's finished runs that never got a runner
+  ("The job was not acquired by Runner of type hosted"), which GitHub
+  cancels when it's short of Macs. Only a run whose every unfinished job was
+  lost that way, so a real failure stays red; not one a newer run of its
+  workflow and branch replaces. Needs `actions: write`; no checkout.
+runs:
+  using: "composite"
+  steps:
+    - name: Restart the lost jobs
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        SCRIPT: ${{ github.action_path }}/restart_lost_jobs.py
+      run: |
+        set -euo pipefail
+        python3 "$SCRIPT" --repo "$REPO" | tee -a "$GITHUB_STEP_SUMMARY"
