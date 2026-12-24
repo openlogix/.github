@@ -446,7 +446,7 @@ jobs:
             cut -d: -f1 > order.txt
           [ "$(sort -n order.txt | tr '\n' ' ')" = "$(cat order.txt | tr '\n' ' ')" ] && [ "$(wc -l < order.txt)" -eq 7 ]
           source actions/release-policy.sh
-          grep -q "The $PRERELEASE_KEEP newest are kept, and older ones while an Open Logix remote config names them" body.md
+          grep -q "The $PRERELEASE_KEEP newest pre-releases are kept, and older ones while an Open Logix remote config names them" body.md
           grep -q -- "- A repo-specific bullet." body.md
           grep -q "$(sha256sum asset.txt | cut -c1-64)  asset.txt" body.md
 
